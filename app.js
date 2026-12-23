@@ -115,7 +115,7 @@ function openForm(title, fields, okLabel = '저장') {
       if (f.type === 'checkbox') return `<label class="check"><input type="checkbox" name="${f.name}" ${f.value ? 'checked' : ''}>${esc(f.label)}</label>`;
       if (f.type === 'select') return `<label>${esc(f.label)}<select name="${f.name}">${options(f.options, f.value)}</select></label>`;
       return `<label>${esc(f.label)}<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" ${f.required ? 'required' : ''}
-        ${f.type === 'number' ? 'min="0" step="1"' : ''} ${f.type === 'password' ? 'autocomplete="new-password" minlength="8"' : ''}></label>`;
+        ${f.type === 'number' ? 'min="0" step="1"' : ''} ${f.type === 'password' ? 'autocomplete="new-password" minlength="6"' : ''}></label>`;
     }).join('') + `<div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="dlgCancel">취소</button>
       <button class="btn primary" value="ok">${esc(okLabel)}</button></div>`;
     dlg.returnValue = '';
@@ -431,7 +431,7 @@ function viewSettings() {
     <div class="grid2">
       <section class="card"><h2>내 비밀번호 변경</h2><form id="pwForm" class="row">
         <label>현재 비밀번호<input name="current" type="password" autocomplete="current-password" required></label>
-        <label>새 비밀번호 (8자 이상)<input name="new" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>새 비밀번호 (6자 이상)<input name="new" type="password" autocomplete="new-password" minlength="6" required></label>
         <button class="btn primary">변경</button></form></section>
       <section class="card"><h2>엑셀로 재고 가져오기</h2>
         <p class="small-text muted">기존 재고 엑셀을 양식(사업장 · 품목 · 로트 · 유효기한 · 수량)에 맞춰 올리면 입고로 등록됩니다.
@@ -579,7 +579,7 @@ $('#main').addEventListener('click', async e => {
       break;
     }
     case 'resetpw': {
-      const v = await openForm('비밀번호 재설정', [{ name: 'password', label: '새 비밀번호 (8자 이상)', type: 'password', required: true }]);
+      const v = await openForm('비밀번호 재설정', [{ name: 'password', label: '새 비밀번호 (6자 이상)', type: 'password', required: true }]);
       if (v) await act(() => api('users_update', { id: Number(d.id), password: v.password }), '비밀번호를 재설정했습니다.');
       break;
     }
@@ -592,7 +592,7 @@ $('#main').addEventListener('click', async e => {
       const v = await openForm('계정 추가', [
         { name: 'username', label: '아이디 (영문·숫자)', required: true }, { name: 'name', label: '이름', required: true },
         { name: 'site_id', label: '소속', type: 'select', options: [{ id: 'admin', name: '관리자 (전체)' }, ...S.sites], value: (S.sites[0] || {}).id },
-        { name: 'password', label: '비밀번호 (8자 이상)', type: 'password', required: true }]);
+        { name: 'password', label: '비밀번호 (6자 이상)', type: 'password', required: true }]);
       if (v) await act(() => api('users', v.site_id === 'admin' ? { ...v, role: 'admin', site_id: null } : { ...v, role: 'site', site_id: Number(v.site_id) }), '계정을 추가했습니다.');
       break;
     }
