@@ -480,7 +480,7 @@ $('#loginForm').addEventListener('submit', async e => {
   const f = e.target.elements;
   $('#loginErr').textContent = '';
   try {
-    const r = await api('login', { username: f.username.value, password: f.password.value });
+    const r = await api('login', { password: f.password.value });
     localStorage.setItem('vtoken', r.token);
     view = 'dash';
     await refresh();
