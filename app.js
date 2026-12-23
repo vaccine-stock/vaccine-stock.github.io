@@ -16,7 +16,7 @@ const ui = {
 const VIEWS = [['dash', '대시보드'], ['stock', '재고 현황'], ['expiry', '유효기간 관리'], ['plan', '적정재고·발주'],
   ['tx', '입출고 이력'], ['fc', '수요 예측'], ['set', '설정']];
 const STAGE = { expired: '만료', urgent: '긴급', alert: '경고', warn: '주의', ok: '정상' };
-const TYPE = { IN: '입고', USE: '사용', MOVE: '이동', DISCARD: '폐기' };
+const TYPE = { IN: '입고', USE: '사용', MOVE: '이동', DISCARD: '폐기', ADJUST: '조정' };
 
 // ---------- 공통 ----------
 let busy = 0;
@@ -246,6 +246,9 @@ function lotCols(withAction) {
       if (s && s.to_site_id) return `<button type="button" class="btn small" data-act="gotx" data-type="MOVE" data-lot="${l.id}" data-to="${s.to_site_id}" data-qty="${s.qty}">이동 등록</button>`;
       return `<button type="button" class="btn small" data-act="gotx" data-type="USE" data-lot="${l.id}">사용 등록</button>`;
     } });
+  } else {
+    cols.push({ label: '', get: () => '', html: l => canWrite(l.site_id)
+      ? `<button type="button" class="btn small" data-act="adjust" data-lot="${l.id}">수량 수정</button>` : '<span class="muted small-text">조회 전용</span>' });
   }
   return cols;
 }
@@ -322,7 +325,7 @@ function drawTxForm() {
       ${late ? `<p class="err" style="flex-basis:100%">유효기한이 더 빠른 로트(${esc(lots[0].lot_no)}, ${lots[0].expiry})가 있습니다. 선만료 선출 원칙에 따라 그 로트를 먼저 사용하세요.</p>` : ''}`;
   }
   $('#txForm').innerHTML = `
-    <div class="seg" style="margin-bottom:12px" role="group" aria-label="유형">${Object.entries(TYPE).map(([k, v]) =>
+    <div class="seg" style="margin-bottom:12px" role="group" aria-label="유형">${Object.entries(TYPE).filter(([k]) => k !== 'ADJUST').map(([k, v]) =>
       `<button type="button" class="btn ${f.type === k ? 'on' : ''}" data-act="txtype" data-type="${k}" aria-pressed="${f.type === k}">${v}</button>`).join('')}</div>
     <div class="row form-grid">
       <label>일자<input name="date" type="date" value="${esc(f.date)}" max="${S.today}" required></label>
@@ -553,6 +556,17 @@ $('#main').addEventListener('click', async e => {
       ui.tx.form = { ...ui.tx.form, type: d.type, site_id: l.site_id, item_id: l.item_id, lot_id: l.id, to_site_id: d.to || '',
         qty: d.qty || (d.type === 'DISCARD' ? l.qty : ''), reason: d.type === 'DISCARD' ? '유효기간 만료' : '' };
       view = 'tx'; render(); window.scrollTo(0, 0);
+      break;
+    }
+    case 'adjust': {
+      const l = S.lots.find(x => x.id === Number(d.lot));
+      if (!l) break;
+      const v = await openForm(`수량 수정 · ${siteName(l.site_id)} ${itemName(l.item_id)}`, [
+        { type: 'note', text: `로트 ${l.lot_no} · 유효기한 ${l.expiry} · 현재 ${l.qty}개. 실제로 세어 본 수량을 넣으세요. 입출고 이력에 '조정'으로 남고, 사용량 통계에는 들어가지 않습니다.` },
+        { name: 'new_qty', label: '실제 수량', type: 'number', value: l.qty, required: true },
+        { name: 'staff', label: '담당자' }, { name: 'note', label: '사유 · 비고' }]);
+      if (v) await act(() => api('tx', { type: 'ADJUST', site_id: l.site_id, lot_id: l.id, new_qty: Number(v.new_qty), staff: v.staff, note: v.note }),
+        '수량을 수정했습니다.');
       break;
     }
     case 'manual': {
